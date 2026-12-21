@@ -1,9 +1,12 @@
+// ▼▼▼ 따옴표 안의 글자를 내 비밀번호로 바꾸세요 ▼▼▼
+const ADMIN_PASSWORD = '여기에-비밀번호';
+
 /**
- * 눈뭉치 수학 대작전 - 기록 저장용 Apps Script
+ * 수학 우주 대작전(3학년 분수) - 기록 저장용 Apps Script
  * 구글 시트의 [확장 프로그램] → [Apps Script]에 붙여 넣으세요.
  * (script.google.com 에서 따로 만들어도 돼요. setup 이 기록용 시트를 새로 만들어 줘요.)
  *
- * 1) 아래 ADMIN_PASSWORD를 원하는 비밀번호로 바꾸세요. (학생에게 보이지 않아요)
+ * 1) 맨 위 ADMIN_PASSWORD를 원하는 비밀번호로 바꾸세요. (학생에게 보이지 않아요)
  * 2) 위쪽 함수 선택에서 setup 을 고르고 [실행] → 권한 허용  (시트 탭 3개가 만들어져요)
  *    실행 로그에 나오는 '기록 시트 주소'를 눌러 시트를 확인하세요.
  * 3) [배포] → [새 배포] → 유형: 웹 앱
@@ -11,7 +14,6 @@
  *      - 액세스 권한: 모든 사용자   ← 꼭 이것으로!
  * 4) 나온 웹 앱 주소(…/exec)를 게임의 js/config.js 의 API_URL 에 넣으세요.
  */
-const ADMIN_PASSWORD = '여기에-비밀번호';
 
 const LESSON_IDS = ['1', '2', '3', '4', '5', '6', 'final'];
 const LESSON_NAMES = ['분수로 나타내기', '전체의 분수만큼 (1)', '전체의 분수만큼 (2)', '진분수와 가분수', '대분수', '분수의 크기 비교', '단원 평가'];
@@ -33,7 +35,7 @@ function setup() {
   const props = PropertiesService.getScriptProperties();
   let ss = SpreadsheetApp.getActive();
   if (!ss && props.getProperty('SHEET_ID')) ss = SpreadsheetApp.openById(props.getProperty('SHEET_ID'));
-  if (!ss) ss = SpreadsheetApp.create('눈뭉치 수학 기록');
+  if (!ss) ss = SpreadsheetApp.create('수학 우주 대작전 분수 기록');
   props.setProperty('SHEET_ID', ss.getId());
   let s = ss.getSheetByName(SH_SET) || ss.insertSheet(SH_SET);
   if (s.getLastRow() === 0) {
@@ -58,7 +60,10 @@ function sheet_(name) {
   if (!s) throw new Error('시트 탭 "' + name + '"이 없어요. setup 을 먼저 실행하세요.');
   return s;
 }
+// 학생이 보낸 글자가 시트에서 수식으로 실행되지 않게 앞의 기호를 뗌
+function text_(v, n) { return String(v == null ? '' : v).replace(/^[\s=+\-@']+/, '').slice(0, n).trim(); }
 function checkPw_(pw) {
+  if (ADMIN_PASSWORD.indexOf('여기에') === 0) throw new Error('Code.gs 의 ADMIN_PASSWORD 를 먼저 바꾸고 다시 배포하세요');
   if (String(pw) !== ADMIN_PASSWORD) throw new Error('비밀번호가 달라요');
 }
 
@@ -98,15 +103,16 @@ function doPost(e) {
 
     if (b.action === 'score') {
       const r = b.record || {};
-      const name = String(r.name || '').slice(0, 14).trim();
+      const name = text_(r.name, 14);
+      const id = String(r.id || '').replace(/[^0-9a-z]/gi, '').slice(0, 40);
       const score = Number(r.score);
-      if (!name || LESSON_IDS.indexOf(String(r.lesson)) < 0 || !(score >= 0 && score <= 200000)) throw new Error('잘못된 기록');
+      if (!name || !id || LESSON_IDS.indexOf(String(r.lesson)) < 0 || !(score >= 0 && score <= 200000)) throw new Error('잘못된 기록');
       const rank = sheet_(SH_RANK);
       // 같은 기록이 두 번 들어오지 않게
-      if (rank.getRange('A:A').createTextFinder(String(r.id)).matchEntireCell(true).findNext()) return out_({ ok: true, dup: true });
+      if (rank.getRange('A:A').createTextFinder(id).matchEntireCell(true).findNext()) return out_({ ok: true, dup: true });
       const now = new Date();
-      rank.appendRow([String(r.id), now, name, String(r.lesson), score, Number(r.wave) || 0, Number(r.correct) || 0, Number(r.total) || 0, Number(r.seconds) || 0]);
-      const logs = (r.log || []).slice(0, 300).map(l => [now, String(r.id), name, String(r.lesson), String(l.type).slice(0, 40), l.ok ? 'O' : 'X']);
+      rank.appendRow([id, now, name, String(r.lesson), score, Number(r.wave) || 0, Number(r.correct) || 0, Number(r.total) || 0, Number(r.seconds) || 0]);
+      const logs = (r.log || []).slice(0, 300).map(l => [now, id, name, String(r.lesson), text_(l.type, 40), l.ok ? 'O' : 'X']);
       if (logs.length) sheet_(SH_LOG).getRange(sheet_(SH_LOG).getLastRow() + 1, 1, logs.length, 6).setValues(logs);
       return out_({ ok: true });
     }

@@ -1,9 +1,8 @@
 // ===== 설정 =====
 // API_URL: Apps Script 웹 앱 주소(…/exec). 비워 두면 "테스트 모드"로 동작합니다.
 //          (테스트 모드에서는 이 기기 안에만 기록되고, 교사 비밀번호는 snow1234)
-//          ※ 다른 게임과 기록이 섞이지 않도록 새 구글 시트·Apps Script를 따로 만들어 연결하세요.
 window.APP_CONFIG = {
-  API_URL: '',
+  API_URL: 'https://script.google.com/macros/s/AKfycbzDt_MgZ7cBlY1c5dbx53B5SQk8FbL-Iwxbuf3lwVVBcisWe84lZ7bnO28FsQqgTqL6zw/exec',
   QUIZ_INTERVAL: 25,   // 몇 초마다 문제가 나올지
   START_LIVES: 3,
   MAX_LIVES: 5,
